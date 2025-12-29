@@ -10,7 +10,10 @@ Configurable parameters include:
 
 Future Improvements:
 - Factor out test cases into a config file that can be passed to run.py via a CLI
-- 100M vector performance testing
+- Implement Hybrid Search query pattern
+- Measure horizontal scaling of search nodes
+- storedSource for vector search
+- 100M+ vector performance testing
 
 ## Official Benchmark
 
