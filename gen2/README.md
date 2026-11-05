@@ -6,6 +6,9 @@ on MongoDB 9.0 and extends it to exact search, hybrid search and reranking, and 
 - **[METHODOLOGY.md](METHODOLOGY.md)**: environment, data, queries, and how recall, latency and
   throughput are measured. Start here.
 - **[TESTS.md](TESTS.md)**: what each test runs and what question it answers.
+- **[harness/](harness/README.md)**: the code that produced every number, and how to run it.
+- **[results/](results/)**: per-run data. `points.csv` in each run is the single file every figure is drawn from.
+- **[figures/](figures/)**: the published figures, regenerated from `points.csv`.
 
 The gen-1 scripts in the repository root are unchanged. They are the record of the 2025
 benchmark, and the published 2025 results came from them.
@@ -29,6 +32,9 @@ benchmark, and the published 2025 results came from them.
 
 ## Status
 
-Gen 2 measured the stack as of October 2026. Several scoring improvements have shipped or are in
-progress since then, and gen 2 will be re-measured on a release that carries them. Each published
-result states the server version it was measured on.
+| Run | MongoDB | Search (mongot) | Measured | Data |
+|---|---|---|---|---|
+| Run 3 | *TBD* | *TBD* | November 2026 | [results/run3](results/run3/) |
+
+Each published result states the server and Search versions it was measured on. Results from
+different builds are never mixed on one page.

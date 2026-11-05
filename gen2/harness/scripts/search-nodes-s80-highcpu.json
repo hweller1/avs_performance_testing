@@ -1,0 +1,8 @@
+{
+  "specs": [
+    {
+      "instanceSize": "S80_HIGHCPU_NVME",
+      "nodeCount": 2
+    }
+  ]
+}

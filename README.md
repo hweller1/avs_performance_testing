@@ -3,8 +3,10 @@
 ## Gen 2 (2026)
 
 The 2026 refresh of the [MongoDB Vector Search benchmark](https://www.mongodb.com/docs/vector-search/benchmark/)
-is documented in [`gen2/`](gen2/README.md): [methodology](gen2/METHODOLOGY.md) and
-[test definitions](gen2/TESTS.md). The scripts below are the gen-1 (2025) record and are unchanged.
+is documented in [`gen2/`](gen2/README.md): [methodology](gen2/METHODOLOGY.md),
+[test definitions](gen2/TESTS.md), the [harness](gen2/harness/README.md) that produced every number,
+and the [results](gen2/results/) and [figures](gen2/figures/) behind the published page.
+The scripts below are the gen-1 (2025) record and are unchanged.
 
 Run Atlas Vector Search under various conditions to assess performance. 
 

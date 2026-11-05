@@ -39,9 +39,32 @@ If you only read one section, read [How to read the numbers](#how-to-read-the-nu
 The sharding tests use a three-shard cluster with roughly three times the Search Node
 hardware of the cluster above. Every sharded vs unsharded comparison states this.
 
-> **Release state of measured features. Decision pending before publication.** Two
-> performance features in this build were enabled for the benchmark ahead of their default
-> production rollout. This section will state which, and how results differ with them off.
+### Release state of measured features
+
+> **Draft. Confirm before publication.** Version numbers marked *TBD* are filled in from
+> the build check run on every cluster before measurement.
+
+Results are only comparable when every number comes from the same build, so each run
+records the exact MongoDB and Search (mongot) versions it measured. The Search version is
+read from the cluster itself before any timed run. It is not taken from a label, and a
+result from a different build is rejected rather than mixed in.
+
+Two performance features were turned on for these measurements before they became the
+default for every Atlas cluster:
+
+| Feature | What it does | State in the measured build |
+|---|---|---|
+| Optimized document lookup after vector search | After `$vectorSearch` returns matching `_id`s, the server fetches the full documents in batches of up to 100 instead of one at a time | Present in MongoDB 9.0.4 but off by default. Turned on for every cluster in this benchmark |
+| Native scalar-quantized scoring | Scores scalar-quantized vectors with CPU-specific native code instead of the default Java implementation | Present in the measured Search version. Enabled in our test environment, but not yet on by default for every production cluster |
+
+Each run checks both on every cluster and refuses to measure if they disagree between clusters.
+Results with `returnStoredSource: true` don't use the document lookup, so the
+[storedSource comparison](TESTS.md#6-storedsource) shows how much of the latency the lookup
+accounts for.
+
+| Run | MongoDB | Search (mongot) | Measured |
+|---|---|---|---|
+| Gen 2, run 3 | *TBD* | *TBD* | November 2026 |
 
 ### Client
 
