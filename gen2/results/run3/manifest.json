@@ -1,0 +1,20 @@
+{
+ "points": 517,
+ "by_section": {
+  "perf_recall": 60,
+  "dimensionality": 240,
+  "filtering": 60,
+  "sharding": 90,
+  "scaleout_nc50": 60,
+  "scaleout_nc1000": 60,
+  "storedsource_nc": 60,
+  "storedsource_recall": 30,
+  "storedsource_limit": 32,
+  "exact": 47,
+  "throughput": 26,
+  "quality": 30
+ },
+ "waived": {},
+ "pending": [],
+ "scope": "published: dimensionality, perf_recall, filtering (scalar, binary), throughput (ladder), sharding, exact, quality"
+}

@@ -31,8 +31,8 @@ If you only read one section, read [How to read the numbers](#how-to-read-the-nu
 | Deployment | MongoDB Atlas, AWS `us-east-1` |
 | Base cluster | M50 replica set |
 | Search Nodes | 2 x S80 High-CPU (NVMe) dedicated Search Nodes |
-| MongoDB version | 9.0.4 |
-| Search version (mongot) | 1.76.0 |
+| MongoDB version | 9.0.7 |
+| Search version (mongot) | Pre-release build (see [Release state](#release-state-of-measured-features)) |
 | Index parameters | Defaults. No HNSW graph parameters were tuned |
 | Similarity | Cosine |
 
@@ -41,30 +41,29 @@ hardware of the cluster above. Every sharded vs unsharded comparison states this
 
 ### Release state of measured features
 
-> **Draft. Confirm before publication.** Version numbers marked *TBD* are filled in from
-> the build check run on every cluster before measurement.
+> **Draft. Confirm before publication:** the production state of native scalar-quantized
+> scoring, and the release that ships bulk scoring for exact search.
 
 Results are only comparable when every number comes from the same build, so each run
 records the exact MongoDB and Search (mongot) versions it measured. The Search version is
 read from the cluster itself before any timed run. It is not taken from a label, and a
 result from a different build is rejected rather than mixed in.
 
-Two performance features were turned on for these measurements before they became the
-default for every Atlas cluster:
+Results were measured on MongoDB 9.0.7 with a pre-release mongot build. The measured build
+includes these performance features:
 
 | Feature | What it does | State in the measured build |
 |---|---|---|
-| Optimized document lookup after vector search | After `$vectorSearch` returns matching `_id`s, the server fetches the full documents in batches of up to 100 instead of one at a time | Present in MongoDB 9.0.4 but off by default. Turned on for every cluster in this benchmark |
-| Native scalar-quantized scoring | Scores scalar-quantized vectors with CPU-specific native code instead of the default Java implementation | Present in the measured Search version. Enabled in our test environment, but not yet on by default for every production cluster |
+| Optimized document lookup after vector search | After `$vectorSearch` returns matching `_id`s, the server reuses one lookup plan and fetches the full documents in batches of up to 100 instead of one at a time. See [Optimizing Document Lookup](https://www.mongodb.com/company/blog/engineering/optimizing-document-lookup-making-atlas-search-vector-search-up-to-5x-faster) | On by default in MongoDB 9.0.7 |
+| Native scalar-quantized scoring | Scores scalar-quantized vectors with CPU-specific native code instead of the default Java implementation | Enabled in the measured build. *Confirm the production default before publication* |
+| Bulk scoring for exact search | Scores the collection's vectors in bulk during exact search (`exact: true` and flat indexes) | Included in the pre-release build measured here; ships in an upcoming MongoDB Search release |
 
-Each run checks both on every cluster and refuses to measure if they disagree between clusters.
-Results with `returnStoredSource: true` don't use the document lookup, so the
-[storedSource comparison](TESTS.md#6-storedsource) shows how much of the latency the lookup
-accounts for.
+Each run reads the build and feature state from every cluster (`results/run3/build_probe_*.json`)
+and refuses to measure if they disagree between clusters.
 
 | Run | MongoDB | Search (mongot) | Measured |
 |---|---|---|---|
-| Gen 2, run 3 | *TBD* | *TBD* | November 2026 |
+| Gen 2, run 3 | 9.0.7 | Pre-release build | November 2026 |
 
 ### Client
 
@@ -156,8 +155,8 @@ and the two never share an axis.
 - **Peak QPS = the highest sustained rate observed across the ladder.** This is a lower bound
   on what the cluster can serve. The search for a ceiling stops at the top of the ladder.
 - **One client process saturates near 2,500 QPS.** That is the client's limit, not the
-  cluster's. Saturation tests therefore run **several synchronized client processes** (1 to
-  16, 100 in flight each) and sum their throughput.
+  cluster's. Measure with several client processes before you conclude that the cluster is
+  the limit. The harness includes multi-client scripts; the published results use one client.
 - **Never charted:** "QPS" computed as 1,000 / mean serial latency. That is latency restated,
   not throughput.
 - p99 is reported at each load level, because peak QPS at a 300 ms p99 is not the same
@@ -189,7 +188,7 @@ and the two never share an axis.
 ]
 ```
 
-- **`returnStoredSource` is off by default** and on only in the storedSource comparison.
+- **`returnStoredSource` is off** in every published result.
 - **`numCandidates` grid:** 20, 50, 100, 200, 400, 1,000, 2,000, 4,000, 10,000 at limit 10;
   200, 500, 1,000, 2,000, 4,000, 10,000 at limit 100.
 - **Binary quantization rescores automatically** with full-fidelity vectors. The benchmark
@@ -211,7 +210,8 @@ and the two never share an axis.
 ## Not measured in gen 2
 
 - Search performance **while data is being written**. Every test is read-only.
-- **Recall in the sharding scale-out tests.** Recall at the same `numCandidates` is available
-  from the unsharded sweep.
+- **Multi-client saturation and sharded scale-out.** The harness can run them
+  (`scripts/saturation_clients.sh`, `scripts/scale_out_clients.sh`); they aren't part of the
+  published results.
 - Search Node **count** scaling on an unsharded cluster.
 - Relevance on corpora other than scifact.

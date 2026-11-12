@@ -16,6 +16,11 @@ index parameters unless it says otherwise.
 | 7 | [Exact search](#7-exact-search) | Up to what collection size is exact search a reasonable choice? |
 | 8 | [Hybrid search and reranking](#8-hybrid-search-and-reranking) | How much do fusion and reranking improve relevance? |
 
+> **Published in the run-3 results:** tests 1, 2, 3 (scalar and binary), 4 (single-client ladder),
+> 5 (three shards on a hashed `_id` vs unsharded), 7 and 8. The harness also defines
+> `storedSource` (6), the int8 ingestion arms, multi-client saturation and sharded scale-out.
+> They can be run, but they aren't part of the published results.
+
 ---
 
 ## 1. Quantization: performance vs recall
