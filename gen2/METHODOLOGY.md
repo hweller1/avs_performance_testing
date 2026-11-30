@@ -55,8 +55,8 @@ includes these performance features:
 | Feature | What it does | State in the measured build |
 |---|---|---|
 | Optimized document lookup after vector search | After `$vectorSearch` returns matching `_id`s, the server reuses one lookup plan and fetches the full documents in batches of up to 100 instead of one at a time. See [Optimizing Document Lookup](https://www.mongodb.com/company/blog/engineering/optimizing-document-lookup-making-atlas-search-vector-search-up-to-5x-faster) | On by default in MongoDB 9.0.7 |
-| Native scalar-quantized scoring | Scores scalar-quantized vectors with CPU-specific native code instead of the default Java implementation | Enabled in the measured build. *Confirm the production default before publication* |
-| Bulk scoring for exact search | Scores the collection's vectors in bulk during exact search (`exact: true` and flat indexes) | Included in the pre-release build measured here; ships in an upcoming MongoDB Search release |
+| Native scalar-quantized scoring | Scores scalar-quantized vectors with CPU-specific native code instead of the default Java implementation | Enabled in the measured build |
+| Bulk scoring for exact search | Scores the collection's vectors in bulk during exact search (`exact: true` and flat indexes) | Included in the measured build |
 
 Each run reads the build and feature state from every cluster (`results/run3/build_probe_*.json`)
 and refuses to measure if they disagree between clusters.
