@@ -62,7 +62,7 @@ FOOT = ("15.3M docs x 2048d, voyage-3.5, cosine.  M50 + 2x S80_HIGHCPU_NVME, mdb
         "{lat}  950 real shopper queries; recall from {reps} pass(es).")
 LAT_NOTE = {
     "client": ("latency = client-side wall clock from an in-region (us-east-1) "
-               "Evergreen host; the measured network floor is marked."),
+               "in-region client host; the measured network floor is marked."),
     "server": ("latency = mongot server-side engine time, which excludes the "
                "client network path entirely."),
 }

@@ -44,7 +44,7 @@ CARRY_FIELDS = ["id", "title", "description", "category", "price", "average_rati
                 "highCardinalityCategoryInt", "highCardinalityCategoryStr"]
 TITLE_FIELD = "title"        # lexical field for the $search index (hybrid arm)
 # Recall unit. The published harness scored on `title`, but a storedSource include list that
-# omits title would silently break recall under returnStoredSource:true — and the Evergreen
+# omits title would silently break recall under returnStoredSource:true — and the original
 # perf-harness index defs include only [_id, lowCardinalityCategoryInt, highCardinalityCategoryInt].
 # _id is returned in both modes and is unique, so it is the safer key.
 RECALL_FIELD = os.environ.get("AVS_RECALL_FIELD", "_id")
@@ -101,7 +101,7 @@ SEARCHES = [
 STORED_SOURCE_FIELDS = ["_id", "id", "title", "category", "price", "average_rating",
                         "lowCardinalityCategoryInt", "highCardinalityCategoryInt"]
 
-# Index names as the Evergreen perf harness actually created them (verified 2026-08-28
+# Index names as the original perf harness actually created them (verified 2026-08-28
 # across all four clusters). Each lives on a different cluster — target with
 # AVS_BENCH_URI. All carry storedSource include [_id, lowCardinalityCategoryInt,
 # highCardinalityCategoryInt] and filter on the two cardinality ints, NOT category/price.
