@@ -1,0 +1,29 @@
+{
+ "label": "binscalar",
+ "probed_at": "2026-11-06T23:29:42+00:00",
+ "cluster_host": "binscalar",
+ "server_version": "9.0.7",
+ "index": "scalar-quantized",
+ "index_status": "READY",
+ "similarity": "cosine",
+ "quantization": "scalar",
+ "indexing_method": null,
+ "feature_flags": [
+  {
+   "featureFlag": "mongot.featureFlag.enableNativeScalarVectorScoring",
+   "evaluationResult": true,
+   "decisiveField": "Phase"
+  },
+  {
+   "featureFlag": "mongot.featureFlag.enableVectorSearchQueryTimeout",
+   "evaluationResult": true,
+   "decisiveField": "Phase"
+  }
+ ],
+ "idlookup": {
+  "value": true,
+  "currentlyEnabled": true
+ },
+ "probe_mode": "ann",
+ "problems": []
+}

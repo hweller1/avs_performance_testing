@@ -1,0 +1,6 @@
+pymongo>=4.10
+numpy
+pandas
+voyageai
+datasets
+vl-convert-python==1.9.0.post1
