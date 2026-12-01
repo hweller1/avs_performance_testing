@@ -17,10 +17,6 @@ Configurable parameters include:
 - Request concurrency
 
 Future Improvements:
-- Factor out test cases into a config file that can be passed to run.py via a CLI
-- Implement Hybrid Search query pattern
-- Measure horizontal scaling of search nodes
-- storedSource for vector search
 - 100M+ vector performance testing
 
 ## Official Benchmark
