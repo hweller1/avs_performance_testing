@@ -1,20 +1,20 @@
 {
- "points": 517,
- "by_section": {
-  "perf_recall": 60,
-  "dimensionality": 240,
-  "filtering": 60,
-  "sharding": 90,
-  "scaleout_nc50": 60,
-  "scaleout_nc1000": 60,
-  "storedsource_nc": 60,
-  "storedsource_recall": 30,
-  "storedsource_limit": 32,
-  "exact": 47,
-  "throughput": 26,
-  "quality": 30
- },
- "waived": {},
- "pending": [],
- "scope": "published: dimensionality, perf_recall, filtering (scalar, binary), throughput (ladder), sharding, exact, quality"
+  "points": 517,
+  "by_section": {
+    "perf_recall": 60,
+    "dimensionality": 240,
+    "filtering": 30,
+    "sharding": 90,
+    "exact": 47,
+    "throughput": 20,
+    "quality": 30
+  },
+  "waived": {},
+  "gaps": [
+    "every section is MongoDB 9.0.7; mixing server builds fails the export",
+    "perf_recall: scalar and binary only; points under 90% recall fall outside the zoomed axis",
+    "exact: scalar-quantized HNSW and unquantized flat; flat-index QPS at 15.3M was not measured",
+    "quality: scifact only; MAP/MRR computed for every system by one runner"
+  ],
+  "pending": []
 }

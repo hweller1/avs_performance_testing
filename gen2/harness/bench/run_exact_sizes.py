@@ -67,6 +67,11 @@ def main():
             # docs but 16.4 ms at 1M, which is not physical. Measured 2026-10-05.
             for e in (emb[:3] if (args.full and not args.full_warm) else emb):   # 3 queries at 15.3M: a full exact pass is hours
                 core.run_titles_query(coll, [core.vector_search_stage(index, e, K, nc, exact=exact)], K)
+            # ...and on every replica-set member directly (see core.member_collections). Skipped at 15.3M exact: a
+            # 2-minute query x 3 members x 50 queries is hours, and that cell is a disk-bound scan anyway.
+            if not (args.full and exact):
+                wu = os.environ[args.hnsw_uri_var if (args.full and index == "scalar-quantized") else args.uri_var]
+                core.warm_members(coll, [[core.vector_search_stage(index, e, K, nc, exact=exact)] for e in emb], K, uri=wu)
             lat, got = [], 0
             for e in emb:
                 pipe = [core.vector_search_stage(index, e, K, nc, exact=exact),

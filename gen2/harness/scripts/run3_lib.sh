@@ -14,11 +14,11 @@
 #
 # Required env at launch:
 #   EXPECT_MONGOT   mongot build every cluster must serve, e.g. 1.79.0
-#   RUN3_LABELS     clusters that must agree, e.g. binscalar,int8,unquant,sharded
+#   RUN3_LABELS     clusters that must agree, e.g. binscalar,unquant,exact,sharded
 set -uo pipefail
 : "${CHAIN:?set CHAIN before sourcing run3_lib.sh}"
 : "${EXPECT_MONGOT:?set EXPECT_MONGOT from the build probe before launching}"
-: "${RUN3_LABELS:?set RUN3_LABELS, e.g. binscalar,int8,unquant,sharded}"
+: "${RUN3_LABELS:?set RUN3_LABELS, e.g. binscalar,unquant,exact,sharded}"
 cd "$(dirname "$0")/.." || exit 1
 source .venv/bin/activate
 set -a; . ./.env; set +a
@@ -26,8 +26,6 @@ export AVS_SCALE=full PYTHONUNBUFFERED=1 AVS_STORED_SOURCE=${AVS_STORED_SOURCE:-
 # Version floor every gate enforces: 1.78.0 is the first release with bulk scalar scoring;
 # native flat scoring is 1.77.0. The version proves the code is in the binary; the
 # enableNativeScalarVectorScoring check in probe_build proves it is switched on.
-# Set AVS_MIN_MONGOT= (empty) to disable the floor for a development build whose version string doesn't
-# parse as a release; EXPECT_MONGOT still pins the exact build.
 export AVS_MIN_MONGOT=${AVS_MIN_MONGOT-1.78.0}
 mkdir -p logs
 STATE=".chain_state_${CHAIN}"

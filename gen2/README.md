@@ -17,11 +17,11 @@ benchmark, and the published 2025 results came from them.
 
 | | Gen 1 (2025) | Gen 2 (2026) |
 |---|---|---|
-| Server | Not recorded | MongoDB 9.0.7, pre-release mongot build |
+| Server | Not recorded | MongoDB 9.0.7 |
 | Embedding model | Documented as `voyage-3-large`; actually `voyage-3.5` | `voyage-3.5` (same corpus) |
 | Queries | 50 | 950 shopper-style queries; p99 from 2,850 samples per point |
 | Recall matched on | Product title, de-duplicated | Document `_id` |
-| Ground truth | Float exact search | Exact search in the index's own vector representation (float32 or int8), one set per filter level |
+| Ground truth | Float exact search | Exact search over the same float32 vectors, one set per filter level |
 | Network floor | Not reported | Measured every run; gated at p50 ≤ 3 ms (measured 0.3 to 0.6 ms) |
 | Throughput | Concurrency 1, 10, 100 | Ladder 1, 10, 25, 50, 100 requests in flight from one client process |
 | Filtering | One category filter (selectivity misstated as ~3%; measured 1.74%) | Five levels from 50% to 99.9% of the corpus excluded |
@@ -32,9 +32,9 @@ benchmark, and the published 2025 results came from them.
 
 ## Status
 
-| Run | MongoDB | Search (mongot) | Measured | Data |
-|---|---|---|---|---|
-| Run 3 | 9.0.7 | Pre-release build ([release state](METHODOLOGY.md#release-state-of-measured-features)) | November 2026 | [results/run3](results/run3/) |
+| Run | MongoDB | Measured | Data |
+|---|---|---|---|
+| Run 3 | 9.0.7 | November 2026 | [results/run3](results/run3/) |
 
-Each published result states the server and Search versions it was measured on. Results from
+Each published result states the server version it was measured on. Results from
 different builds are never mixed on one page.

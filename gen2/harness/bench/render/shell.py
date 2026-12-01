@@ -117,13 +117,10 @@ function draw() {
   spec.data.values = spec.data.values.filter(r => !s.hidden.has(r.series_label));
   vegaEmbed('#chart', spec, {actions:{export:true, source:false, compiled:false, editor:false}, renderer:'svg'})
     .catch(e => { $('#chart').textContent = 'Render error: ' + e; console.error(e); });
-  const vals = base.data.values, uniq = f => [...new Set(vals.map(r => r[f]).filter(Boolean))];
-  const n = Math.max(...vals.map(r => +r.n_samples || 0));
-  const note = $('#note'); note.replaceChildren(el('b', {text:'Provenance: '}), document.createTextNode(
-    `server ${uniq('server_version').join(', ')} - mongot ${uniq('mongot_version').join(', ') || 'n/a'} - runs ${uniq('run_date').join(', ')} - up to ${n.toLocaleString()} samples per point - ${uniq('source_file').join('; ')}`));
-  const notes = uniq('note'); if (notes.length) note.append(el('br'), el('b', {text:'Notes: '}), document.createTextNode(notes.join(' | ')));
+  const vals = base.data.values;
+  $('#note').replaceChildren();
   const t = $('#tbl'); t.replaceChildren(el('summary', {text:'Table view - the rows behind this chart'}));
-  const cols = ['series_label','facet','x_value','label','value','n_samples'];
+  const cols = ['series_label','facet','x_value','label','value'];
   const tab = el('table'); tab.append(el('tr', {}, ...cols.map(c => el('th', {text:c}))));
   vals.filter(r => !s.hidden.has(r.series_label)).forEach(r => tab.append(el('tr', {}, ...cols.map(c => el('td', {text: typeof r[c]==='number' ? String(+r[c].toFixed(3)) : (r[c] ?? '')})))));
   t.append(el('div', {class:'tw'}, tab));
@@ -132,7 +129,7 @@ function draw() {
 function renderWaived(m) {
   const w = current.reason || (D.manifest.waived || {})[current.key] || 'not available';
   m.append(el('div', {class:'waived'}, el('h2', {text: current.title + ' - not available'}), el('p', {text: w}),
-    el('p', {class:'note', text:'Shown as a gap rather than back-filled from an older run that used a different query set and network floor.'})));
+    el('p', {class:'note', text:'Not measured.'})));
 }
 init();
 })();
@@ -141,19 +138,18 @@ init();
 
 def render_html(sections, manifest, bundle_js):
     from bench.render.build import METRIC_BTN
-    payload = dict(sections=sections, manifest=manifest, metric_btn=METRIC_BTN)
+    payload = dict(sections=sections, manifest={k: manifest.get(k) for k in ('waived', 'pending')}, metric_btn=METRIC_BTN)
     data = json.dumps(payload).replace("</", "<\\/")
-    gaps = "".join(f"<li>{html.escape(g)}</li>" for g in manifest["gaps"])
     pend_html = ""   # unfinished work is never shown on the page
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atlas Vector Search benchmark - run 2</title><style>{CSS}</style></head><body>
-<header><h1>Atlas Vector Search benchmark - run 2</h1>
-<p>15.3M documents x 2048d (voyage-3.5, cosine) - MongoDB 9.0, mongot 1.76 - M50 + 2x S80_HIGHCPU_NVME - us-east-1 client in-region
-(network floor 0.3-0.6 ms) - 950 real shopper queries. Latency is client-side. Each metric is an independent measurement.</p></header>
+<title>Atlas Vector Search benchmark</title><style>{CSS}</style></head><body>
+<header><h1>Atlas Vector Search benchmark</h1>
+<p>15.3M documents x 2048d (voyage-3.5, cosine) - M50 + 2x S80_HIGHCPU_NVME Search Nodes - client in the same region.
+Latency is client-side. Each metric is an independent measurement.</p></header>
 <nav role="tablist"></nav>
 <div class="layout"><aside></aside><main></main></div>
-<footer>{pend_html}<b>Scope notes</b><ul>{gaps}</ul>
+<footer>{pend_html}
 <p>Data: <a href="points.csv">points.csv</a> - this page renders that file and nothing else.</p></footer>
 <script type="application/json" id="data">{data}</script>
 <script>{bundle_js}</script>

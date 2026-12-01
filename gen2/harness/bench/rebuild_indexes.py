@@ -2,12 +2,9 @@
 Rebuild live search indexes to the decided methodology. Three corrections, all
 found by auditing the LIVE definitions on 2026-09-16 rather than trusting config:
 
-  D  similarity split  - scalar/binary/flat were dotProduct while the int8 rungs
-                         were cosine, splitting the Factor 1 ladder down the middle
-                         of its own headline comparison. the decision is cosine
-                         everywhere (Voyage vectors measure L2 ~45, not unit-norm).
-                         int1 is the one exception and it is FORCED, not chosen:
-                         packed-bit vectors require euclidean (error 65160).
+  D  similarity split  - some indexes were dotProduct and others cosine. The decision
+                         is cosine everywhere. For unit-normalized Voyage vectors the
+                         two rank identically, so this changes no result.
   C  filter fields     - no v3 index declared `category` or `price`, so Factor 3's
                          continuity-with-published cell could not execute on v3 at
                          all. Free to add while rebuilding for D.
@@ -38,25 +35,17 @@ FILTERS = ["lowCardinalityCategoryInt", "highCardinalityCategoryInt",
            "category", "price"]
 
 V3_COLL = "amazon_ecommerce_voyage_latest_2048_binData"
-INT8_COLL = "amazon_voyage3_int8_derived"   # see bench/derive_int8.py
 
 # cluster -> list of (collection, index, quantization, method, similarity)
 PLAN = {
     "BINSCALAR": [(V3_COLL, "scalar-quantized", "scalar", "hnsw", "cosine"),
                   (V3_COLL, "binary-quantized", "binary", "hnsw", "cosine")],
-    # The int8 ARMS measure int8 *ingress*, so they index the quantized corpus
-    # produced by `bench/derive_int8.py`, not the float32 one. Pointing them at
-    # V3_COLL (as this PLAN did through run 1) indexes float32 and measures
-    # nothing about ingress.
-    "INT8":      [(INT8_COLL, "int8-unquantized", None, "hnsw", "cosine"),
-                  (INT8_COLL, "int8-binary-quantized", "binary", "hnsw", "cosine")],
     "UNQUANT":   [(V3_COLL, "unquantized", None, "flat", "cosine")],
     # Run 3's dedicated exact cluster: the whole exact suite (1k..1M size collections, built by
     # bench/build_exact_sizes.py, plus these two over the full 15.3M) on one cluster, so a pinned
     # mongot build touches nothing else. Same names and definitions the run-2 exact runners query.
     "EXACT":     [(V3_COLL, "scalar-quantized", "scalar", "hnsw", "cosine"),
                   (V3_COLL, "unquantized", None, "flat", "cosine")],
-    # int1 ingress is out of scope: calibrated ubinary needs a full re-embed of the corpus.
 }
 
 
@@ -155,9 +144,9 @@ def main():
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--cluster", action="append",
-                    help="BINSCALAR | INT8 | UNQUANT (repeatable; default = all three)")
+                    help="BINSCALAR | UNQUANT | EXACT (repeatable; default = BINSCALAR and UNQUANT)")
     args = ap.parse_args()
-    clusters = args.cluster or ["BINSCALAR", "INT8", "UNQUANT"]
+    clusters = args.cluster or ["BINSCALAR", "UNQUANT"]
     if args.status:
         status(clusters)
     else:

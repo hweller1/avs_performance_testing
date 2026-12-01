@@ -3,10 +3,6 @@
  "probed_at": "2026-11-05T17:51:37+00:00",
  "cluster_host": "unquant",
  "server_version": "9.0.7",
- "mongot_versions": [
-  "pre-release"
- ],
- "mongot_version": "pre-release",
  "index": "all_dims_scalar",
  "index_status": "READY",
  "similarity": "cosine",

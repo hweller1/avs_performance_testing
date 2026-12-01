@@ -26,22 +26,6 @@ COLL_NAME = os.environ.get("AVS_COLL") or {
 }[SCALE]
 VECTOR_FIELD = "vector"
 
-# Re-embed targets: one collection per representation, mirroring the source setup so each
-# becomes its own dataset and its own cluster. Because a collection holds exactly one
-# representation, the vector field is just `vector` — identical to the existing corpus,
-# so index definitions and test YAMLs are drop-in with no per-dtype path handling.
-#
-# NEVER fields added to the source collection: it is the shared source corpus and
-# the data behind the currently published benchmark.
-TARGET_COLLS = {
-    "float":   "amazon_voyage4_2048_f32",    # binData float32,    ~125GB
-    "int8":    "amazon_voyage4_2048_int8",   # binData int8,         ~31GB
-    "ubinary": "amazon_voyage4_2048_int1",   # binData packed-bit,    ~4GB
-}
-# Metadata carried across verbatim so the new corpus filters identically to the old.
-CARRY_FIELDS = ["id", "title", "description", "category", "price", "average_rating",
-                "lowCardinalityCategoryInt", "lowCardinalityCategoryStr",
-                "highCardinalityCategoryInt", "highCardinalityCategoryStr"]
 TITLE_FIELD = "title"        # lexical field for the $search index (hybrid arm)
 # Recall unit. The published harness scored on `title`, but a storedSource include list that
 # omits title would silently break recall under returnStoredSource:true — and the original
@@ -108,15 +92,8 @@ STORED_SOURCE_FIELDS = ["_id", "id", "title", "category", "price", "average_rati
 VECTOR_INDEXES = {
     "scalar": "scalar-quantized",      # AVS_URI_BINSCALAR, float32 -> int8
     "binary": "binary-quantized",      # AVS_URI_BINSCALAR, float32 -> int1, rescore vs float32
-    "int8": "int8-unquantized",        # AVS_URI_INT8, int8 binData ingress (2050B vectors)
-    "int8bq": "int8-binary-quantized", # AVS_URI_INT8, int8 ingress + BQ (rescores vs int8)
-    "unquantized": "unquantized",      # AVS_URI_INT1 cluster: HNSW on float32
+    "unquantized": "unquantized",      # AVS_URI_UNQUANT cluster: HNSW on float32
     "flat": "unquantized",             # AVS_URI_UNQUANT cluster: indexingMethod=flat at 15.3M
-    # voyage-4-large ingress arms, AVS_URI_INT1 cluster. Each lives on its OWN
-    # collection, so they also need ARM_COLLECTION below — pointing one of these at
-    # the v3 corpus would query 2048d voyage-3.5 vectors through a voyage-4 index.
-    "v4int8": "v4-int8-ingress",
-    "v4int1": "v4-int1-ingress",
 }
 TEXT_INDEX = "sidx_text"
 
@@ -129,32 +106,12 @@ TEXT_INDEX = "sidx_text"
 # sufficient; Voyage's native int8 query embedding is preferable once available.
 QUERY_ENCODING = {
     "scalar": "float", "binary": "float", "unquantized": "float", "flat": "float",
-    "int8": "int8", "int8bq": "int8",
-    "int1": "packed_bit",
-    "v4int8": "int8", "v4int1": "packed_bit",
 }
 
-# Arms whose corpus is NOT the default collection. run_sweep resolves through
-# collection_for(); everything else keeps COLL_NAME.
-# int8/int8bq (added 2026-10-03): the int8 indexes live on the int8-stored DERIVED
-# collection (dtype 0x03, 2050 B vectors), not the float32 main corpus — querying
-# them through the main collection silently mismatched every ENN/artifact key and
-# the probe check refused (SystemExit) rather than measuring the wrong thing.
-ARM_COLLECTION = {
-    "int8": "amazon_voyage3_int8_derived",
-    "int8bq": "amazon_voyage3_int8_derived",
-    "v4int8": TARGET_COLLS["int8"],
-    "v4int1": TARGET_COLLS["ubinary"],
-}
-
-# Arms embedded with a different model than QUERY_MODEL's default. Enforced rather
-# than defaulted: querying a voyage-4-large corpus with voyage-3.5 query vectors
-# produces plausible-looking recall numbers that are silently meaningless, which is
-# exactly how the published benchmark's voyage-3-large claim survived review.
-ARM_MODEL = {
-    "v4int8": "voyage-4-large",
-    "v4int1": "voyage-4-large",
-}
+# Arms whose corpus is NOT the default collection (none in the published tests), and arms embedded with a
+# different model than QUERY_MODEL's default (none). Kept as hooks so collection_for()/model checks stay explicit.
+ARM_COLLECTION = {}
+ARM_MODEL = {}
 
 
 def collection_for(arm: str) -> str:
@@ -184,7 +141,6 @@ def require_model_for(arm: str) -> None:
 # re-rebuilding buys nothing. Do not describe this as "correctness over continuity" —
 # that framing rested on the bad measurement.
 #
-# int1 -> euclidean (SIMILARITY_BY_ARM) is unaffected: that one is forced by the engine.
 # Recall is NOT repeatable on this stack. MEASURED 2026-09-17: five identical runs
 # of the same cell (same 50 queries, same index, same ENN cache) spread 0.8-2.4
 # percentage points, with concurrent segment query both on and off. The 50 queries
@@ -202,24 +158,8 @@ RECALL_REPEATS = int(os.environ.get("AVS_RECALL_REPEATS", "1"))
 
 SIMILARITY = "cosine"
 
-# Per-arm similarity override. MEASURED 2026-09-16: packed-bit (int1) vectors are
-# accepted at index-creation time with cosine, but QUERYING one fails:
-#   "Binary vectors can only be used with fields indexed with Euclidean similarity
-#    but indexed similarity is COSINE"  (code 65160)
-# So create-time acceptance is not proof of a working index — a lesson that applies
-# to the whole suite. int1 therefore sits in a different distance space from every
-# other arm. That is intrinsic to 1-bit vectors (euclidean on bits is Hamming), not a
-# methodology error, but it means int1's recall against float ENN measures how much a
-# 1-bit-per-dimension representation preserves the float neighbourhood across metrics.
-# State it wherever the ladder is published.
-SIMILARITY_BY_ARM = {
-    # Forced by the engine, not chosen: packed-bit vectors are rejected against any
-    # other similarity ("Binary vectors can only be used with fields indexed with
-    # Euclidean similarity", code 65160). State it as a constraint wherever the
-    # cosine-everywhere ruling is described, so it doesn't read as inconsistency.
-    "int1": "euclidean",
-    "v4int1": "euclidean",
-}
+# Per-arm similarity override (none in the published tests: every index is cosine).
+SIMILARITY_BY_ARM = {}
 
 
 def similarity_for(arm: str) -> str:

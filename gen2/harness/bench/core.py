@@ -484,6 +484,8 @@ def warmup(coll, index, embeddings, filter_clause=None, k=10, candidates=1000,
         except Exception as e:
             print(f"[warmup] query failed: {str(e)[:100]}")
             break
+    warm_members(coll, [[vector_search_stage(index, emb, k, candidates, filter_clause, encoding=encoding, path=path),
+                         {"$project": {(path or config.VECTOR_FIELD): 0}}] for emb in embeddings[:n]], k)
     elapsed = time.time() - start
     print(f"[warmup] {n} queries on {index} in {elapsed:.1f}s "
           f"({elapsed / max(n, 1):.1f}s/query)")
@@ -494,8 +496,8 @@ def warmup(coll, index, embeddings, filter_clause=None, k=10, candidates=1000,
 def server_ms_from_explain(ex):
     """mongot's own per-query engine time, in ms.
 
-    The client-observed floor to the cluster is ~54 ms of pure coast-to-coast RTT
-   , which is 2-5x a real query. These numbers are measured
+    The client-observed floor to the cluster is ~54 ms of pure coast-to-coast RTT,
+    which is 2-5x a real query. These numbers are measured
     inside mongot and are immune to that. Returns (total_ms, agg_stage_ms); the two
     should track each other closely on a warm index -- if they diverge, explain is
     skipping work that a real query does and the number is not publishable.
@@ -759,3 +761,47 @@ def write_results(rows, filename):
             w.writerow({c: row.get(c) for c in config.CSV_COLUMNS})
     print(f"[results] {len(rows)} rows -> {out}")
     return out
+
+
+# ── Warm every replica-set member ──────────────────────────────────────────────────
+# Measured 2026-11-07 (run 3): reads go out with readPreference=nearest, so a query lands on any of the three
+# mongod members, and each member has its own WiredTiger cache. One warm pass over N queries leaves a given
+# query's documents cold on ~2/3 of members, so the timed pass pays a cold document read on some queries --
+# a 4-5 ms tail on a ~4 ms ANN query (exact_n30000: p99 10.5 ms cold member, 4.1-4.9 ms once each member was
+# warmed directly; run 2 read 5.0 ms because its clusters had been queried for days). Warm each member
+# directly before timing. Sharded (mongos) clusters return [coll] unchanged.
+_MEMBER_CLIENTS = {}
+
+
+def member_collections(coll, uri=None):
+    import os
+    if os.environ.get("AVS_WARM_ALL_MEMBERS", "1") == "0":
+        return []
+    uri = uri or config.MONGODB_URI
+    hello = coll.database.client.admin.command("hello")
+    hosts = hello.get("hosts") or []
+    if not hosts or hello.get("msg") == "isdbgrid":
+        return []
+    parsed = pymongo.uri_parser.parse_uri(uri)
+    out = []
+    for h in hosts:
+        key = (uri, h)
+        if key not in _MEMBER_CLIENTS:
+            _MEMBER_CLIENTS[key] = pymongo.MongoClient(
+                h, username=parsed.get("username"), password=parsed.get("password"),
+                authSource=parsed["options"].get("authSource", "admin"), tls=True, directConnection=True,
+                readPreference="secondaryPreferred", serverSelectionTimeoutMS=20000)
+        out.append(_MEMBER_CLIENTS[key][coll.database.name][coll.name])
+    return out
+
+
+def warm_members(coll, pipelines, k, uri=None):
+    """Run every warm pipeline once on each replica-set member (direct connection)."""
+    n = 0
+    for mc in member_collections(coll, uri):
+        for pipe in pipelines:
+            try:
+                run_titles_query(mc, pipe, k); n += 1
+            except Exception as e:
+                print(f"[warm-members] query failed: {str(e)[:100]}")
+    return n

@@ -24,7 +24,7 @@ NCS = [20, 50, 100, 200, 400, 1000, 2000, 4000, 10000]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--quant", choices=["scalar", "binary", "int8", "int8bq"], required=True,
+    ap.add_argument("--quant", choices=["scalar", "binary"], required=True,
                     help="scalar and binary share the float32 ENN artifact; int8 and int8bq "
                          "use the int8-space artifact on the derived collection (recall is "
                          "scored in int8 space -- do not share an axis with scalar/binary)")

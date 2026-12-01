@@ -65,4 +65,4 @@ step count        count_ok                                                    ||
 step idx_full     $PY -m bench.rebuild_indexes --apply --cluster EXACT        || exit 1
 step sizes        $PY -u -m bench.build_exact_sizes --apply --uri-var AVS_V3_URI_EXACT || exit 1
 step full_ready   full_ready                                                  || exit 1
-log "STAGE exact COMPLETE -- next: python -m bench.verify --live, idle CPU, then chain_run3_exact.sh ARM=A"
+log "STAGE exact COMPLETE -- next: python -m bench.verify --live, idle CPU, then chain_run3_exact.sh"

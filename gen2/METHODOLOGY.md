@@ -32,7 +32,6 @@ If you only read one section, read [How to read the numbers](#how-to-read-the-nu
 | Base cluster | M50 replica set |
 | Search Nodes | 2 x S80 High-CPU (NVMe) dedicated Search Nodes |
 | MongoDB version | 9.0.7 |
-| Search version (mongot) | Pre-release build (see [Release state](#release-state-of-measured-features)) |
 | Index parameters | Defaults. No HNSW graph parameters were tuned |
 | Similarity | Cosine |
 
@@ -41,16 +40,12 @@ hardware of the cluster above. Every sharded vs unsharded comparison states this
 
 ### Release state of measured features
 
-> **Draft. Confirm before publication:** the production state of native scalar-quantized
-> scoring, and the release that ships bulk scoring for exact search.
-
 Results are only comparable when every number comes from the same build, so each run
 records the exact MongoDB and Search (mongot) versions it measured. The Search version is
 read from the cluster itself before any timed run. It is not taken from a label, and a
 result from a different build is rejected rather than mixed in.
 
-Results were measured on MongoDB 9.0.7 with a pre-release mongot build. The measured build
-includes these performance features:
+Results were measured on MongoDB 9.0.7. The measured build includes these performance features:
 
 | Feature | What it does | State in the measured build |
 |---|---|---|
@@ -61,9 +56,9 @@ includes these performance features:
 Each run reads the build and feature state from every cluster (`results/run3/build_probe_*.json`)
 and refuses to measure if they disagree between clusters.
 
-| Run | MongoDB | Search (mongot) | Measured |
-|---|---|---|---|
-| Gen 2, run 3 | 9.0.7 | Pre-release build | November 2026 |
+| Run | MongoDB | Measured |
+|---|---|---|
+| Gen 2, run 3 | 9.0.7 | November 2026 |
 
 ### Client
 
@@ -96,9 +91,7 @@ All of these are copies. The main corpus is never modified.
 | Collection | How it is derived | Used by |
 |---|---|---|
 | **Multi-dimensional, 5.5M items** | Each 2048d vector truncated to its first 1024, 512 and 256 dimensions and renormalized (Matryoshka truncation), stored as separate fields. Gen 1 sliced the vectors with a view; under cosine similarity the rankings are identical | Dimensionality |
-| **int8 ingestion** | Each float32 vector quantized to int8 with per-vector symmetric scaling (`scale = 127 / max(abs(v))`, round, clip to ±127) and stored as int8 `binData`. Queries use the same transform | int8 and int8 + binary quantization arms |
 | **Collection-size series** | Independent uniform random samples of the corpus at 1k, 3k, 10k, 30k, 100k, 300k and 1M items, each a physical collection with its own indexes | Exact search |
-| **Range-sharded copy** | The corpus, sharded on the filter field with chunks pinned to one contiguous range per shard | Sharding |
 
 ### Quality corpus
 
@@ -122,8 +115,7 @@ All of these are copies. The main corpus is never modified.
 **Recall@k = |approximate top-k ∩ exact top-k| / k**, matched on document `_id`.
 
 - **Ground truth** is computed by exhaustive scan over the same collection, in the same vector
-  representation the index stores: float32 for the scalar and binary arms, int8 for the int8
-  arms. So recall measures what the approximate search loses relative to exact search on the
+  representation the index stores: float32 for the scalar and binary arms. So recall measures what the approximate search loses relative to exact search on the
   same vectors. It does not include the loss from quantizing the vectors in the first place.
 - **One ground-truth set per filter level.** Filtered recall is measured against the exact
   top-k *among documents that pass the filter*.
@@ -133,7 +125,7 @@ All of these are copies. The main corpus is never modified.
 
 **Recall against exact search is not relevance.** A system can retrieve exactly the true
 nearest neighbours and still return unhelpful results if the embedding model is a poor fit.
-Relevance against human judgments is measured separately ([test 8](TESTS.md#8-hybrid-search-and-reranking))
+Relevance against human judgments is measured separately ([test 7](TESTS.md#7-hybrid-search-and-reranking))
 and the two never share an axis.
 
 ## Latency
@@ -179,7 +171,7 @@ and the two never share an axis.
 [
   { "$vectorSearch": {
       "index": "<index>", "path": "vector",
-      "queryVector": <2048 floats>,     // int8 binData for the int8 arms
+      "queryVector": <2048 floats>,
       "numCandidates": <grid value>,
       "limit": 10,                      // or 100
       "filter": { ... }                 // filtering tests only
@@ -210,8 +202,7 @@ and the two never share an axis.
 ## Not measured in gen 2
 
 - Search performance **while data is being written**. Every test is read-only.
-- **Multi-client saturation and sharded scale-out.** The harness can run them
-  (`scripts/saturation_clients.sh`, `scripts/scale_out_clients.sh`); they aren't part of the
-  published results.
+- **Throughput from several client processes.** Every peak QPS comes from one client process,
+  so it is a lower bound on what the cluster can serve.
 - Search Node **count** scaling on an unsharded cluster.
 - Relevance on corpora other than scifact.

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Wednesday staging for the sharding test: load + index BOTH sharded collections on <prefix>-sharded.
-# Same sequence as run 2's chain_run2g_shard_load.sh (recovered from the session transcript, which only
-# ever existed on the client host). Serial restores, ~25 min each; search indexes after. Resumable.
+# Staging for the sharding test: shard the corpus collection on a hashed _id, load it, and build its search
+# index on the sharded cluster. The restore takes ~25 min; the search index builds after. Resumable.
 #   setsid nohup bash scripts/stage_run3_sharded.sh > logs/stage_run3_sharded.log 2>&1 < /dev/null &
 set -uo pipefail
 cd "$(dirname "$0")/.." && source .venv/bin/activate && set -a && . ./.env && set +a
@@ -15,17 +14,14 @@ step() { local name="$1"; shift
   [ $rc = 0 ] && echo "$name" >> "$STATE"; return $rc; }
 [ -f "$ARCH" ] || { echo "archive missing: $ARCH"; exit 1; }
 
-step setup python -m bench.shard_setup_two || exit 1
+step setup python -m bench.shard_setup || exit 1
 step restore_hashed mongorestore --uri "$AVS_V3_URI_SHARDED" --archive="$ARCH" --gzip --nsInclude "$SRC" \
-     --numInsertionWorkersPerCollection=8 --noIndexRestore || exit 1
-step restore_range mongorestore --uri "$AVS_V3_URI_SHARDED" --archive="$ARCH" --gzip --nsInclude "$SRC" \
-     --nsFrom "$SRC" --nsTo sample_vectors.amazon_ecommerce_voyage_range \
      --numInsertionWorkersPerCollection=8 --noIndexRestore || exit 1
 step verify python - <<"PY" || exit 1
 import os, pymongo, config
 c = pymongo.MongoClient(os.environ["AVS_BENCH_URI"], serverSelectionTimeoutMS=60000)
 ok = True
-for name in ("amazon_ecommerce_voyage_latest_2048_binData", "amazon_ecommerce_voyage_range"):
+for name in ("amazon_ecommerce_voyage_latest_2048_binData",):
     coll = c[config.DB_NAME][name]
     n = coll.count_documents({})
     per = {d["shard"]: d["storageStats"]["count"] for d in coll.aggregate([{"$collStats": {"storageStats": {}}}])}
@@ -43,7 +39,7 @@ step search_indexes python - <<"PY"
 import os, time, pymongo, config
 from bench.rebuild_indexes import definition
 c = pymongo.MongoClient(os.environ["AVS_BENCH_URI"], serverSelectionTimeoutMS=60000)
-names = ("amazon_ecommerce_voyage_latest_2048_binData", "amazon_ecommerce_voyage_range")
+names = ("amazon_ecommerce_voyage_latest_2048_binData",)
 for n in names:
     coll = c[config.DB_NAME][n]
     if not list(coll.list_search_indexes()):

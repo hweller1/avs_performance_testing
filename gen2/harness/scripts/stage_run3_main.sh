@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Run 3: stage binscalar, int8 and unquant. Runs on an in-region client host, detached, next to
+# Run 3: stage binscalar and unquant. Runs on an in-region client host, detached, next to
 # stage_run3_exact.sh and stage_run3_sharded.sh. Resumable (.chain_state_stage_main).
 #
-# Two lanes in parallel (~5-6 h of client work, then server-side builds run on):
-#   int8 lane      : restore -> derive_int8 (~4.4 h) -> int8 indexes -> idx_highcard
+# One lane (~2 h of client work, then server-side builds run on):
 #   binscalar lane : restore -> scalar + binary indexes -> idx_highcard -> derive_multidim into
 #                    unquant (~1 h) -> multidim indexes -> sidx_text -> BEIR scifact (+ its indexes)
 #
@@ -16,7 +15,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p logs
 set -a; . ./.env; set +a
-for v in AVS_V3_URI_BINSCALAR AVS_V3_URI_INT8 AVS_V3_URI_UNQUANT; do
+for v in AVS_V3_URI_BINSCALAR AVS_V3_URI_UNQUANT; do
   [ -n "${!v:-}" ] || { echo "$v missing from .env"; exit 1; }
 done
 PY=./.venv/bin/python
@@ -50,17 +49,6 @@ PY
 }
 
 FULL=amazon_ecommerce_voyage_latest_2048_binData
-INT8C=amazon_voyage3_int8_derived
-
-lane_int8() {
-  step restore_int8   restore AVS_V3_URI_INT8                                                || return 1
-  step count_int8     count_ok AVS_V3_URI_INT8 $FULL 15313970                                || return 1
-  step derive_int8    env AVS_BENCH_URI="$AVS_V3_URI_INT8" $PY -u -m bench.derive_int8 --expect-docs 15313970 || return 1
-  step count_int8d    count_ok AVS_V3_URI_INT8 $INT8C 15313970                               || return 1
-  step idx_int8       $PY -m bench.rebuild_indexes --apply --cluster INT8                    || return 1
-  step highcard_int8  $PY scripts/mk_highcard.py INT8 $INT8C                                 || return 1
-  log "LANE int8 COMPLETE"
-}
 
 lane_binscalar() {
   step restore_binscalar restore AVS_V3_URI_BINSCALAR                                        || return 1
@@ -76,8 +64,5 @@ lane_binscalar() {
 }
 
 [ -s "$ARCHIVE" ] || { log "archive missing at $ARCHIVE"; exit 1; }
-lane_int8 & P1=$!
-lane_binscalar & P2=$!
-wait $P1; R1=$?
-wait $P2; R2=$?
-log "STAGE main COMPLETE (int8 lane rc=$R1, binscalar lane rc=$R2) -- next: bench.verify --live on all clusters"
+lane_binscalar; R=$?
+log "STAGE main COMPLETE (binscalar lane rc=$R) -- next: bench.verify --live on all clusters"

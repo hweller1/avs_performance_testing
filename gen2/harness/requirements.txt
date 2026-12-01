@@ -3,3 +3,4 @@ numpy
 pandas
 voyageai
 datasets
+vl-convert-python==1.9.0.post1
