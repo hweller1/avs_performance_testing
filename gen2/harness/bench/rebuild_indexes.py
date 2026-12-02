@@ -41,11 +41,6 @@ PLAN = {
     "BINSCALAR": [(V3_COLL, "scalar-quantized", "scalar", "hnsw", "cosine"),
                   (V3_COLL, "binary-quantized", "binary", "hnsw", "cosine")],
     "UNQUANT":   [(V3_COLL, "unquantized", None, "flat", "cosine")],
-    # Run 3's dedicated exact cluster: the whole exact suite (1k..1M size collections, built by
-    # bench/build_exact_sizes.py, plus these two over the full 15.3M) on one cluster, so a pinned
-    # mongot build touches nothing else. Same names and definitions the run-2 exact runners query.
-    "EXACT":     [(V3_COLL, "scalar-quantized", "scalar", "hnsw", "cosine"),
-                  (V3_COLL, "unquantized", None, "flat", "cosine")],
 }
 
 
@@ -144,7 +139,7 @@ def main():
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--cluster", action="append",
-                    help="BINSCALAR | UNQUANT | EXACT (repeatable; default = BINSCALAR and UNQUANT)")
+                    help="BINSCALAR | UNQUANT (repeatable; default = BINSCALAR and UNQUANT)")
     args = ap.parse_args()
     clusters = args.cluster or ["BINSCALAR", "UNQUANT"]
     if args.status:
