@@ -329,9 +329,8 @@ RERANK_FINAL_K = 10
 BEIR_DATASETS = ["scifact", "nfcorpus"]
 
 # ── Exact search ─────────────────────────────────────────────────────────────────────
-# Tenant-sized collections are out of scope (decision 2026-09-15). Exact search is
-# measured at 15.3M instead: flat index vs exact:true on HNSW vs plain HNSW ANN, which
-# is what the provisioned clusters already give us.
+# Exact search is measured on physical collections of 1k to 1M documents (bench/build_exact_sizes.py):
+# flat index vs exact:true on HNSW vs plain HNSW ANN.
 TENANT_SIZES = [100, 1_000, 10_000]   # retained for run_exact.py; not run
 FLATFIT_COLL = "amazon_tenant_{size}"
 FLATFIT_INDEXES = {"flat": "vidx_flat", "hnsw": "vidx_hnsw"}

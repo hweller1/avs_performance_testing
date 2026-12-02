@@ -1,11 +1,11 @@
 {
-  "points": 517,
+  "points": 512,
   "by_section": {
     "perf_recall": 60,
     "dimensionality": 240,
     "filtering": 30,
     "sharding": 90,
-    "exact": 47,
+    "exact": 42,
     "throughput": 20,
     "quality": 30
   },
@@ -13,7 +13,7 @@
   "gaps": [
     "every section is MongoDB 9.0.7; mixing server builds fails the export",
     "perf_recall: scalar and binary only; points under 90% recall fall outside the zoomed axis",
-    "exact: scalar-quantized HNSW and unquantized flat; flat-index QPS at 15.3M was not measured",
+    "exact: scalar-quantized HNSW and unquantized flat, 1k to 1M documents",
     "quality: scifact only; MAP/MRR computed for every system by one runner"
   ],
   "pending": []

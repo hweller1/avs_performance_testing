@@ -294,13 +294,12 @@ def build_states(rows, manifest=None):
     e_rows = by("exact")
     if e_rows:
         s = sect("exact", "Exact Search",
-                 "p99 latency and peak QPS as the collection grows from 1k documents to the full 15.3M corpus, on logarithmic axes, for a flat index, "
-                 "HNSW with exact: true, and approximate (ANN) HNSW search. Every size up to 1M is its own collection with its own flat and HNSW "
-                 "indexes (not a filtered slice of the big one); 15.3M is the full corpus. Scalar-quantized HNSW; unquantized flat.",
+                 "p99 latency and peak QPS as the collection grows from 1k to 1M documents, on logarithmic axes, for a flat index, "
+                 "HNSW with exact: true, and approximate (ANN) HNSW search. Every size is its own collection with its own flat and HNSW "
+                 "indexes (not a filtered slice of the big one). Scalar-quantized HNSW; unquantized flat.",
                  metrics=present(rows, "exact", ["p99_ms", "qps_peak"]),
-                 explain=("Why the 15.3M exact points sit above the trend. At that size the full-precision vectors (about 122 GiB) no "
-                          "longer fit in the search nodes' memory (about 128 GiB), so exact scans read from disk and the timing depends on what "
-                          "is cached. Treat the 15.3M exact points as an order of magnitude, not a precise figure."))
+                 explain=("Why the series stops at 1M. At the full 15.3M corpus the full-precision vectors (about 122 GiB) no longer fit "
+                          "in Search Node memory (128 GB), so an exact scan reads from disk and measures the disk, not exact search."))
         labels, colors, shapes, dashes = fill(s, e_rows)
         enc = series_enc(labels, colors, shapes, dashes)
         for v in ["full"]:
@@ -320,22 +319,22 @@ def build_states(rows, manifest=None):
                     sub = ("p99 latency" if m == "p99_ms" else "peak QPS, one client process")
                     width = 760
                 else:
-                    x = {"field": "x_value", "type": "quantitative", "scale": {"type": "log", "domain": [600, 30000000]},
-                         "axis": {"title": "Documents in collection (log)", "values": [1000, 10000, 100000, 1000000, 10000000],
+                    x = {"field": "x_value", "type": "quantitative", "scale": {"type": "log", "domain": [700, 1500000]},
+                         "axis": {"title": "Documents in collection (log)", "values": [1000, 3000, 10000, 30000, 100000, 300000, 1000000],
                                   "labelExpr": "datum.value >= 1000000 ? (datum.value/1000000)+'M' : (datum.value/1000)+'k'"}}
                     if m == "p99_ms":
-                        y = {"field": "value", "type": "quantitative", "scale": {"type": "log", "domain": [2, 300000]},
-                             "axis": {"title": METRIC_TITLE[m], "values": [3, 10, 100, 1000, 10000, 100000], "format": ",~g"}}
+                        y = {"field": "value", "type": "quantitative", "scale": {"type": "log", "domain": [2, 500]},
+                             "axis": {"title": METRIC_TITLE[m], "values": [3, 10, 30, 100, 300], "format": ",~g"}}
                         sub = "flat vs HNSW exact vs HNSW approximate - p99 latency"
                     else:
-                        y = {"field": "value", "type": "quantitative", "scale": {"type": "log", "domain": [0.005, 6000]},
-                             "axis": {"title": "Peak QPS (log)", "values": [0.01, 0.1, 1, 10, 100, 1000], "format": "~g"}}
+                        y = {"field": "value", "type": "quantitative", "scale": {"type": "log", "domain": [30, 6000]},
+                             "axis": {"title": "Peak QPS (log)", "values": [50, 100, 300, 1000, 3000], "format": ",~g"}}
                         sub = "flat vs HNSW exact vs HNSW approximate - peak QPS, one client process"
                     layers = line_layers(enc)
-                    fmt = ",.2~f" if m == "qps_peak" else ",.0f"
-                    # one label per 15.3M point, placed so they cannot overlap: HNSW + exact below its marker, the others above
+                    fmt = ",.0f"
+                    # one label per 1M point, placed so they cannot overlap: HNSW + exact below its marker, the others above
                     for flt, dy in (("datum.series_label != 'HNSW + exact:true'", -13), ("datum.series_label == 'HNSW + exact:true'", 18)):
-                        layers.append({"transform": [{"filter": "datum.x_value > 1000000 && " + flt}],
+                        layers.append({"transform": [{"filter": "datum.x_value == 1000000 && " + flt}],
                                        "mark": {"type": "text", "dy": dy, "fontSize": 11, "color": INK2},
                                        "encoding": {"text": {"field": "value", "type": "quantitative", "format": fmt},
                                                     "color": {"value": INK2}}})

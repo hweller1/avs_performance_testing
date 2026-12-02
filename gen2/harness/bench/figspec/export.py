@@ -46,13 +46,9 @@ RUN_DATE = "_2026-11-"
 # replica-set member (core.warm_members).
 MULTIDIM_FILES = {"scalar": "multidim_scalar_s80-highcpu_2026-11-05.csv", "binary": "multidim_binary_s80-highcpu_2026-11-05.csv"}
 EXACT_SIZES = "exact_sizes_s80-highcpu_2026-11-07_timed.csv"
-# 15.3M hnsw + exact and flat from the dedicated exact cluster. ANN at 15.3M comes from binscalar, where the graph is
-# memory-resident; on the exact cluster it would share memory with the size collections and a flat 15.3M index.
-EXACT_FULL_FILES = ("exact_full_s80-highcpu_2026-11-05_hnsw.csv", "exact_full_s80-highcpu_2026-11-06_flat.csv")
-ANN_15M = ("exact_full_s80-highcpu_2026-11-06_ann.csv", None, None,
-           "graph memory-resident; 50 queries after a full untimed warm pass over the same 50 (as at the smaller sizes)")
+# Exact search is published up to 1M documents. At the full 15.3M corpus the float32 vectors (~122 GiB) exceed Search
+# Node memory, so an exact scan reads from disk and the result reflects disk, not the exact-search path.
 EXACT_QPS_SIZES = "exact_qps_s80-highcpu_2026-11-07_sizes.csv"
-EXACT_QPS_15M = "exact_qps_s80-highcpu_2026-11-06_hnsw15m.csv"
 LADDER_SCALAR = "full_tput_scalar_Unfiltered_s80-highcpu_ssoff_2026-11-05_perf.csv"
 QUALITY = "quality_scifact_s80-highcpu_2026-11-06.csv"
 PERF_GLOB = "full_armA_{q}_real_queries_s80-highcpu_ssoff_*_warmcell.csv"          # per-cell full warm pass
@@ -271,8 +267,7 @@ def sec_dimensionality():
 
 
 def sec_exact():
-    """p99 and QPS vs collection size. 1k..1M = physical collections (100 queries, full warm pass).
-    15.3M = the full corpus (50 queries, full warm pass); QPS there is approximate (see notes)."""
+    """p99 and QPS vs collection size, 1k..1M physical collections (100 queries, full warm pass)."""
     mech = {"hnsw + ANN": ("hnsw-ann", "HNSW + ANN", 1, "circle"),
             "hnsw + exact": ("hnsw-exact", "HNSW + exact:true", 2, "square"),
             "flat + exact": ("flat", "Flat index (exact)", 3, "triangle-up")}
@@ -287,19 +282,6 @@ def sec_exact():
     for r in rule_gate(read(EXACT_SIZES), EXACT_SIZES):
         put(r, EXACT_SIZES, "physical-collection sweep", int(float(r["slice_docs"])), "p99_ms", "p99 Latency",
             int(r["Num Test Queries"]), "physical collection; scalar-quantized HNSW / unquantized flat; 100 queries, full warm pass")
-    for fname in EXACT_FULL_FILES:
-        if not (RESULTS / fname).exists():
-            PENDING.append(f"exact: {fname} not yet available")
-            continue
-        for r in rule_gate(read(fname), fname):
-            if r["mechanism"] == "hnsw + ANN":
-                continue          # replaced below by ANN_15M
-            put(r, fname, "full 15.3M corpus", 15313970, "p99_ms", "p99 Latency", int(r["Num Test Queries"]),
-                "full corpus; 50 queries, full warm pass")
-    a_name, a_ver, a_filter, a_note = ANN_15M
-    for r in rule_gate(read(a_name, allow_version=a_ver), a_name):
-        if r["mechanism"] == "hnsw + ANN" and (a_filter is None or r["Filter Type"] == a_filter):
-            put(r, a_name, "15.3M HNSW + ANN, see ANN_15M", 15313970, "p99_ms", "p99 Latency", int(r["Num Test Queries"]), a_note)
     # QPS: peak across the concurrency ladder, per (size, mechanism)
     def qps_rows(fname, why, extra):
         groups = {}
@@ -315,12 +297,6 @@ def sec_exact():
         qps_rows(EXACT_QPS_SIZES, "exact QPS ladder, physical collections", "")
     else:
         PENDING.append("exact: size QPS ladder not yet available")
-    f15 = EXACT_QPS_15M if (RESULTS / EXACT_QPS_15M).exists() else None
-    if f15:
-        qps_rows(f15, "15.3M QPS", "; at 15.3M the exact mechanisms ran concurrency 1 and 10 only with 20-minute windows "
-                 "(one query takes 1-2 minutes), so those QPS values are approximate")
-    else:
-        PENDING.append("exact: 15.3M QPS not yet available")
 
 
 FILTER_NC = 100   # = limit x 10 at limit 10 (the VDBBench MongoDB client's default ratio); also what mongot's source resolves an
@@ -418,7 +394,7 @@ WAIVED = {}
 GAPS = [
     f"every section is MongoDB {REQUIRED_VERSION}; mixing server builds fails the export",
     "perf_recall: scalar and binary only; points under 90% recall fall outside the zoomed axis",
-    "exact: scalar-quantized HNSW and unquantized flat; flat-index QPS at 15.3M was not measured",
+    "exact: scalar-quantized HNSW and unquantized flat, 1k to 1M documents",
     "quality: scifact only; MAP/MRR computed for every system by one runner",
 ]
 

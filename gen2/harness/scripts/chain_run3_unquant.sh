@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Run 3, unquant cluster: dimensionality (5.5M multidim, scalar + binary). ~3 h. Resumable.
-# The 15.3M exact-search legs run on the dedicated exact cluster (chain_run3_exact.sh), not here:
-# the flat 15.3M index isn't RAM-resident and would disturb anything timed alongside it.
+# Exact search runs on the dedicated exact cluster (chain_run3_exact.sh), not here.
 #   EXPECT_MONGOT=... RUN3_LABELS=... setsid nohup bash scripts/chain_run3_unquant.sh > logs/chain_run3_unquant.log 2>&1 < /dev/null &
 CHAIN=unquant
 . "$(dirname "$0")/run3_lib.sh"

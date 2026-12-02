@@ -2,11 +2,10 @@
 # Run 3: stage the dedicated EXACT cluster. Runs on an in-region client host, detached. Resumable
 # (.chain_state_stage_exact). ~2 h of client work, then the server-side builds run on.
 #
-#   1. restore the 15.3M corpus from the local archive (no --drop: the cluster is new and empty)
+#   1. restore the 15.3M corpus from the local archive (no --drop: the cluster is new and empty); it is the
+#      source the size collections are sampled from
 #   2. verify the count
-#   3. issue the two full-corpus indexes (scalar HNSW, flat) -- issued early, they take hours
-#   4. cut the 7 physical size collections (1k..1M) and their 14 indexes; waits READY
-#   5. wait for the full-corpus indexes to be READY
+#   3. cut the 7 physical size collections (1k..1M) and their 14 indexes; waits READY
 #
 #   setsid nohup bash scripts/stage_run3_exact.sh > logs/stage_run3_exact.log 2>&1 < /dev/null &
 set -uo pipefail
@@ -45,24 +44,8 @@ sys.exit(0 if n == 15_313_970 else 1)
 PY
 }
 
-full_ready() {
-  $PY - <<'PY'
-import os, time, pymongo, config
-db = pymongo.MongoClient(os.environ["AVS_V3_URI_EXACT"])[config.DB_NAME]
-coll = db["amazon_ecommerce_voyage_latest_2048_binData"]
-while True:
-    st = {i["name"]: i.get("status") for i in coll.list_search_indexes()}
-    print(time.strftime("%H:%M:%S"), st, flush=True)
-    if {"scalar-quantized", "unquantized"} <= set(st) and all(v == "READY" for v in st.values()):
-        break
-    time.sleep(120)
-PY
-}
-
 [ -s "$ARCHIVE" ] || { log "archive missing at $ARCHIVE"; exit 1; }
 step restore      restore                                                     || exit 1
 step count        count_ok                                                    || exit 1
-step idx_full     $PY -m bench.rebuild_indexes --apply --cluster EXACT        || exit 1
 step sizes        $PY -u -m bench.build_exact_sizes --apply --uri-var AVS_V3_URI_EXACT || exit 1
-step full_ready   full_ready                                                  || exit 1
 log "STAGE exact COMPLETE -- next: python -m bench.verify --live, idle CPU, then chain_run3_exact.sh"

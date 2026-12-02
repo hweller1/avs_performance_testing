@@ -6,7 +6,7 @@
 #   binscalar lane : restore -> scalar + binary indexes -> idx_highcard -> derive_multidim into
 #                    unquant (~1 h) -> multidim indexes -> sidx_text -> BEIR scifact (+ its indexes)
 #
-# unquant gets NO corpus restore and NO 15.3M flat index in run 3: the 15.3M exact work moved to the
+# unquant gets NO corpus restore and NO 15.3M flat index in run 3: exact search runs on the
 # dedicated exact cluster, and derive_multidim reads binscalar. unquant holds only the multidim corpus.
 # ENN ground truth is reused from run 2 (same corpus, same index definitions).
 #
