@@ -17,18 +17,14 @@ benchmark, and the published 2025 results came from them.
 
 | | Gen 1 (2025) | Gen 2 (2026) |
 |---|---|---|
-| Server | Not recorded | MongoDB 9.0.7 |
-| Embedding model | Documented as `voyage-3-large`; actually `voyage-3.5` | `voyage-3.5` (same corpus) |
 | Queries | 50 | 950 shopper-style queries; p99 from 2,850 samples per point |
 | Recall matched on | Product title, de-duplicated | Document `_id` |
 | Ground truth | Float exact search | Exact search over the same float32 vectors, one set per filter level |
-| Network floor | Not reported | Measured every run; gated at p50 ≤ 3 ms (measured 0.3 to 0.6 ms) |
 | Throughput | Concurrency 1, 10, 100 | Ladder 1, 10, 25, 50, 100 requests in flight from one client process |
 | Filtering | One category filter (selectivity misstated as ~3%; measured 1.74%) | Five levels from 50% to 99.9% of the corpus excluded |
 | Sharding | `_id` shard key, concurrency 10 and 100 | Three shards on a hashed `_id` vs unsharded: recall, p99 and peak QPS across `numCandidates` |
 | Quantization arms | Scalar, binary | Scalar, binary |
-| New factors | — | Exact search, hybrid search + rerank |
-| Figures | Static images | Generated from one data file; no hand-edited charts |
+| New factors | — | Exact search, hybrid search + Rerank |
 
 ## Status
 
