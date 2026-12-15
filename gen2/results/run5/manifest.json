@@ -1,0 +1,19 @@
+{
+  "points": 366,
+  "by_section": {
+    "perf_recall": 90,
+    "filtering": 168,
+    "exact": 108
+  },
+  "waived": {
+    "sharding": "No run-2 sharded measurement. Run-1 sharded files predate the in-region client."
+  },
+  "gaps": [
+    "every section is MongoDB 9.0.10 / mongot 1.76.0 and build mixing fails the export",
+    "perf_recall: scalar and binary only; points under 90% recall fall outside the zoomed axis",
+    "storedSource: limits 10 and 100 in the sweep views; scalar for the recall views",
+    "exact: scalar-quantized HNSW and unquantized flat; flat-index QPS at 15.3M was not measured",
+    "quality: scifact only; MAP/MRR computed for every system by one runner"
+  ],
+  "pending": []
+}

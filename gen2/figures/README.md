@@ -30,5 +30,5 @@ only — captions live in the docs page.
 - `quality__rerank_depth={10,50}__{ndcg10,map,mrr}.{png,svg}` — hybrid search
   and rerank quality on BEIR SciFact.
 
-Data: `gen2/results/` (run 3 published; run 5 points.csv lands with the harness
-update).
+Data: `gen2/results/run3/points.csv` and `gen2/results/run5/points.csv` — the
+figures render from these files and nothing else.
